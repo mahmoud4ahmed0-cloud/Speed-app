@@ -2,56 +2,245 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
 <title>مقياس سرعة الجري</title>
 <style>
-body{font-family:sans-serif;background:#121212;color:#fff;text-align:center;padding:20px;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh}
-.box{background:#1e1e1e;border-radius:15px;padding:20px;width:90%;margin-bottom:15px;border:1px solid #333}
-.label{font-size:16px;color:#aaa;margin-bottom:5px}
-.value{font-size:56px;font-weight:bold;color:#00ff7f}
-.unit{font-size:18px;color:#aaa}
-#btn{background:#00ff7f;color:#000;border:none;padding:18px 30px;font-size:22px;font-weight:bold;border-radius:50px;width:90%;margin-top:10px}
-#btn:disabled{background:#555;color:#888}
-.status{margin-top:15px;font-size:14px;color:#fc0}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+ --bg:#05070f;--card:rgba(18,22,38,.55);--cyan:#22d3ee;--blue:#3b82f6;
+ --green:#34d399;--gold:#fbbf24;--orange:#fb923c;--red:#ef4444;--purple:#a855f7;
+ --txt:#e8ecff;--mut:#8a93b2;
+}
+html,body{height:100%}
+body{
+ font-family:'Segoe UI',Tahoma,system-ui,sans-serif;background:var(--bg);color:var(--txt);
+ overflow:hidden;position:relative;display:flex;flex-direction:column;
+ height:100dvh;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
+}
+/* خلفية النيون + أفق الملعب */
+body::before{content:"";position:fixed;inset:0;z-index:-2;
+ background:
+  radial-gradient(60% 45% at 18% 12%,rgba(34,211,238,.20),transparent 70%),
+  radial-gradient(55% 45% at 85% 18%,rgba(251,146,60,.16),transparent 70%),
+  radial-gradient(90% 50% at 50% 108%,rgba(59,130,246,.22),transparent 70%),
+  linear-gradient(180deg,#070b18 0%,#05070f 55%,#03040a 100%);}
+body::after{content:"";position:fixed;left:0;right:0;bottom:24%;height:2px;z-index:-1;
+ background:linear-gradient(90deg,transparent,rgba(34,211,238,.5),rgba(168,85,247,.5),transparent);
+ filter:blur(1px);box-shadow:0 0 30px 6px rgba(34,211,238,.18);}
+
+/* الهيدر */
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+.title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:clamp(15px,4.4vw,20px);
+ text-shadow:0 0 14px rgba(34,211,238,.45)}
+.title .run{font-size:1.25em;filter:drop-shadow(0 0 8px var(--cyan))}
+.gear{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid rgba(255,255,255,.08);
+ display:grid;place-items:center;color:var(--mut);backdrop-filter:blur(8px)}
+.gear svg{width:20px;height:20px}
+.gps{display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:30px;
+ background:var(--card);border:1px solid rgba(52,211,153,.35);font-weight:700;font-size:13px;
+ color:var(--green);backdrop-filter:blur(8px);transition:.3s;white-space:nowrap}
+.gps.warn{border-color:rgba(251,191,36,.4);color:var(--gold)}
+.gps.bad{border-color:rgba(239,68,68,.45);color:var(--red)}
+.gps .pin{font-size:15px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:14px}
+.bars i{width:3px;background:currentColor;border-radius:1px;opacity:.25;transition:.2s}
+.bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:7px}
+.bars i:nth-child(3){height:10px}.bars i:nth-child(4){height:14px}
+.bars i.on{opacity:1}
+
+/* العداد */
+.gwrap{position:relative;flex:0 0 auto;width:min(94vw,440px);margin:6px auto 0;aspect-ratio:200/120}
+.gwrap svg{width:100%;height:100%;display:block;overflow:visible}
+.athlete{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);
+ font-size:clamp(34px,11vw,58px);filter:drop-shadow(0 0 16px var(--cyan)) drop-shadow(0 0 30px rgba(34,211,238,.5));
+ pointer-events:none}
+.readout{position:absolute;bottom:6%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+.readout .num{font-size:clamp(40px,15vw,72px);font-weight:900;line-height:.9;
+ text-shadow:0 0 22px rgba(255,255,255,.35)}
+.readout .u{color:var(--cyan);font-weight:800;font-size:clamp(13px,4vw,18px);letter-spacing:1px;
+ text-shadow:0 0 12px rgba(34,211,238,.6)}
+
+/* الكروت */
+.cards{display:flex;gap:10px;margin-top:14px;flex:0 0 auto}
+.card{flex:1;background:var(--card);border:1px solid;border-radius:16px;padding:12px 8px;text-align:center;
+ backdrop-filter:blur(10px);position:relative;overflow:hidden}
+.card .ic{font-size:16px;margin-bottom:3px;display:block}
+.card .lb{font-size:clamp(11px,3.2vw,13px);color:var(--mut);font-weight:600}
+.card .vl{font-size:clamp(22px,7vw,30px);font-weight:900;line-height:1.1;margin:2px 0}
+.card .un{font-size:11px;color:var(--mut)}
+.card.acc{border-color:rgba(59,130,246,.5);box-shadow:0 0 18px rgba(59,130,246,.18) inset,0 0 12px rgba(59,130,246,.12)}
+.card.acc .vl{color:var(--blue)}
+.card.best{border-color:rgba(251,191,36,.6);box-shadow:0 0 22px rgba(251,191,36,.22) inset,0 0 16px rgba(251,191,36,.18)}
+.card.best .vl{color:var(--gold)}
+.card.best .crown{position:absolute;top:-2px;left:50%;transform:translateX(-50%);font-size:15px;
+ filter:drop-shadow(0 0 6px var(--gold))}
+.card.best .laurel{position:absolute;bottom:6px;font-size:13px;opacity:.8}
+.card.best .laurel.l{left:6px;transform:scaleX(-1)}.card.best .laurel.r{right:6px}
+.card.dst{border-color:rgba(52,211,153,.5);box-shadow:0 0 18px rgba(52,211,153,.18) inset,0 0 12px rgba(52,211,153,.12)}
+.card.dst .vl{color:var(--green)}
+
+/* المدة */
+.dur{margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;
+ background:linear-gradient(90deg,rgba(168,85,247,.22),rgba(59,130,246,.22));
+ border:1px solid rgba(168,85,247,.4);border-radius:30px;padding:10px 16px;flex:0 0 auto;
+ box-shadow:0 0 18px rgba(168,85,247,.18)}
+.dur .sw{color:var(--purple);display:grid;place-items:center}
+.dur .sw svg{width:20px;height:20px}
+.dur .t{font-weight:800;font-size:clamp(16px,5vw,22px);letter-spacing:1px;font-variant-numeric:tabular-nums}
+.dur .dl{font-size:12px;color:var(--mut)}
+
+/* الأزرار */
+.ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:14px;flex:0 0 auto}
+.btn{border:none;cursor:pointer;color:var(--txt);background:var(--card);border:1px solid rgba(255,255,255,.1);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ width:64px;height:64px;border-radius:50%;backdrop-filter:blur(8px);transition:.15s}
+.btn svg{width:24px;height:24px}
+.btn span{font-size:11px;font-weight:700}
+.btn:active{transform:scale(.92)}
+.btn.main{width:84px;height:84px;background:radial-gradient(circle at 50% 35%,#38bdf8,#2563eb);
+ border:none;color:#fff;box-shadow:0 0 26px rgba(56,189,248,.6),0 6px 18px rgba(37,99,235,.5)}
+.btn.main svg{width:30px;height:30px}
+.btn.main span{font-size:13px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+
+/* توست */
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%) translateY(-120%);
+ background:rgba(239,68,68,.92);color:#fff;padding:10px 18px;border-radius:30px;font-size:13px;font-weight:700;
+ z-index:50;transition:.35s;box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.ok{background:rgba(52,211,153,.92)}
 </style>
 </head>
 <body>
-<div class="box"><div class="label">السرعة الحالية</div><div class="value" id="cur">0.0</div><div class="unit">كم / ساعة</div></div>
-<div class="box"><div class="label">أقصى سرعة</div><div class="value" id="max">0.0</div><div class="unit">كم / ساعة</div></div>
-<button id="btn" onclick="start()">ابدأ القياس</button>
-<div class="status" id="st">في انتظار البدء...</div>
+
+<header>
+ <div class="gps" id="gps"><span class="pin">📍</span><span id="gpsTxt">GPS</span>
+  <span class="bars" id="bars"><i></i><i></i><i></i><i></i></span></div>
+ <div class="title">مقياس سرعة الجري <span class="run">🏃</span></div>
+ <div class="gear" id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+</header>
+
+<div class="gwrap">
+ <svg viewBox="0 0 200 120" id="gauge">
+  <defs>
+   <linearGradient id="arcg" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#3b82f6"/><stop offset=".22" stop-color="#22d3ee"/>
+    <stop offset=".45" stop-color="#34d399"/><stop offset=".62" stop-color="#fbbf24"/>
+    <stop offset=".8" stop-color="#fb923c"/><stop offset="1" stop-color="#ef4444"/>
+   </linearGradient>
+   <filter id="glow"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#arcg)" stroke-width="11" stroke-linecap="round" filter="url(#glow)"/>
+  <g id="ticks"></g>
+  <g id="needle" style="transform-origin:100px 100px;transition:transform .18s ease-out">
+   <polygon points="100,96.5 100,103.5 176,100" fill="#fff" filter="url(#glow)"/>
+  </g>
+  <circle cx="100" cy="100" r="6" fill="#0b1020" stroke="#22d3ee" stroke-width="2"/>
+ </svg>
+ <div class="athlete">🏃</div>
+ <div class="readout"><div class="num" id="cur">0.0</div><div class="u">km/h</div></div>
+</div>
+
+<div class="cards">
+ <div class="card dst"><span class="ic">📍</span><div class="lb">المسافة</div><div class="vl" id="dist">0.00</div><div class="un">km</div></div>
+ <div class="card best"><span class="crown">👑</span><span class="laurel l">🌿</span><span class="laurel r">🌿</span><span class="ic">⭐</span><div class="lb">أفضل سرعة</div><div class="vl" id="max">0.0</div><div class="un">km/h</div></div>
+ <div class="card acc"><span class="ic">⚡</span><div class="lb">التسارع</div><div class="vl" id="acc">0.0</div><div class="un">m/s²</div></div>
+</div>
+
+<div class="dur"><span class="sw"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 13V9M9 2h6M12 5V2"/></svg></span><div><div class="dl">المدة</div><div class="t" id="dur">00:00:00</div></div></div>
+
+<div class="ctrl">
+ <button class="btn" id="bReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>إعادة</span></button>
+ <button class="btn main" id="bMain"><svg id="mIcon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg><span id="mTxt">ابدأ</span></button>
+ <button class="btn" id="bEnd" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg><span>إنهاء</span></button>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-let w=null,mx=0,h=[],run=false;
-function start(){
-if(!navigator.geolocation){alert("جهازك لا يدعم الموقع");return}
-document.getElementById('btn').disabled=true;
-document.getElementById('btn').innerText="تهيئة GPS (انتظر 15 ثانية)...";
-document.getElementById('st').innerText="اسمح بالوصول للموقع وانتظر...";
-setTimeout(()=>{
-document.getElementById('btn').innerText="جاري القياس... اركض!";
-document.getElementById('st').innerText="🟢 القياس نشط. اركض الآن!";
-run=true;mx=0;h=[];
-w=navigator.geolocation.watchPosition(p,e,{enableHighAccuracy:true,maximumAge:0,timeout:5000});
-},15000);
-}
-function p(pos){
-if(!run)return;
-const a=pos.coords.accuracy,s=pos.coords.speed;
-if(a>8||s===null||s<0)return;
-const k=(s*3.6).toFixed(1);
-document.getElementById('cur').innerText=k;
-h.push(parseFloat(k));if(h.length>5)h.shift();
-const av=h.reduce((x,y)=>x+y,0)/h.length;
-if(av>mx){mx=av;document.getElementById('max').innerText=mx.toFixed(1)}
-}
-function e(){
-document.getElementById('st').innerText="⚠️ تأكد من تشغيل GPS والسماح بالصلاحيات";
-document.getElementById('btn').disabled=false;
-document.getElementById('btn').innerText="أعد المحاولة";
-}
-document.getElementById('btn').addEventListener('dblclick',function(){
-if(run){navigator.geolocation.clearWatch(w);run=false;document.getElementById('btn').disabled=false;document.getElementById('btn').innerText="بدء قياس جديد";document.getElementById('st').innerText="✅ انتهى القياس."}
-});
+const SCALE=24; // أقصى قيمة على العداد
+const $=id=>document.getElementById(id);
+let state='idle',watchId=null,motionOn=false;
+let mx=0,hist=[],lastPos=null,distM=0,accelLP=0,peakAcc=0;
+let tAcc=0,tStart=0,timerInt=null;
+
+/* بناء علامات العداد */
+(function(){const g=$('ticks');const vals=[[0,'0'],[5,'5'],[10,'10'],[15,'15'],[20,'20+']];
+ vals.forEach(([v,t])=>{const psi=(180-(v/SCALE)*180)*Math.PI/180;
+  const x1=100+72*Math.cos(psi),y1=100-72*Math.sin(psi);
+  const x2=100+80*Math.cos(psi),y2=100-80*Math.sin(psi);
+  const lx=100+92*Math.cos(psi),ly=100-92*Math.sin(psi);
+  g.insertAdjacentHTML('beforeend',
+   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(255,255,255,.5)" stroke-width="1.6"/>`+
+   `<text x="${lx}" y="${ly+3}" fill="#cdd6f4" font-size="9" font-weight="700" text-anchor="middle">${t}</text>`);});
+})();
+
+function setNeedle(v){v=Math.max(0,Math.min(SCALE,v));const rot=(v/SCALE)*180-180;
+ $('needle').style.transform=`rotate(${rot}deg)`;}
+function fmtT(ms){const s=Math.floor(ms/1000);const h=String(Math.floor(s/3600)).padStart(2,'0');
+ const m=String(Math.floor(s%3600/60)).padStart(2,'0');const ss=String(s%60).padStart(2,'0');return `${h}:${m}:${ss}`;}
+function toast(m,ok){const t=$('toast');t.textContent=m;t.className='toast show'+(ok?' ok':'');
+ clearTimeout(t._x);t._x=setTimeout(()=>t.className='toast',2600);}
+function setGps(acc){const b=$('bars').children,p=$('gps');let n=0,cls='';
+ if(acc==null){n=0;cls='bad';}else if(acc<=4){n=4;}else if(acc<=7){n=3;}else if(acc<=11){n=2;cls='warn';}else{n=1;cls='bad';}
+ [...b].forEach((e,i)=>e.classList.toggle('on',i<n));p.className='gps '+cls;
+ $('gpsTxt').textContent=cls==='bad'?'GPS ⚠️':(state==='warm'?'تهيئة…':'GPS');}
+
+function hav(a,b){const R=6371000,dLa=(b.lat-a.lat)*Math.PI/180,dLo=(b.lng-a.lng)*Math.PI/180;
+ const x=Math.sin(dLa/2)**2+Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLo/2)**2;
+ return 2*R*Math.asin(Math.sqrt(x));}
+
+function onPos(pos){if(state!=='run')return;const a=pos.coords.accuracy,sp=pos.coords.speed;
+ setGps(a);if(a>8||sp==null||sp<0)return;
+ const k=sp*3.6;$('cur').textContent=k.toFixed(1);setNeedle(k);
+ hist.push(k);if(hist.length>5)hist.shift();
+ const avg=hist.reduce((x,y)=>x+y,0)/hist.length;if(avg>mx){mx=avg;$('max').textContent=mx.toFixed(1);}
+ if(lastPos){const d=hav(lastPos,pos.coords);if(d<25)distM+=d;$('dist').textContent=(distM/1000).toFixed(2);}
+ lastPos={lat:pos.coords.latitude,lng:pos.coords.longitude};}
+function onErr(){setGps(null);if(state==='run'||state==='warm'){stopAll();state='idle';paint();
+ toast('⚠️ تأكد من تشغيل GPS والسماح بالموقع');}}
+
+function onMotion(e){if(state!=='run')return;const a=e.acceleration||e.accelerationIncludingGravity;
+ if(!a)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0);
+ const lin=e.acceleration?m:Math.max(0,m-9.8);accelLP=accelLP+0.18*(lin-accelLP);
+ if(accelLP>peakAcc)peakAcc=accelLP;$('acc').textContent=accelLP.toFixed(1);}
+
+function startTimer(){tStart=Date.now();timerInt=setInterval(()=>{$('dur').textContent=fmtT(tAcc+Date.now()-tStart);},200);}
+function stopTimer(){tAcc+=Date.now()-tStart;clearInterval(timerInt);}
+function beginWatch(){watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:8000});
+ window.addEventListener('devicemotion',onMotion);motionOn=true;}
+function stopAll(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null;}
+ if(motionOn){window.removeEventListener('devicemotion',onMotion);motionOn=false;}}
+
+function resetVals(){mx=0;hist=[];lastPos=null;distM=0;accelLP=0;peakAcc=0;tAcc=0;
+ $('cur').textContent='0.0';$('max').textContent='0.0';$('dist').textContent='0.00';$('acc').textContent='0.0';
+ $('dur').textContent='00:00:00';setNeedle(0);}
+
+function paint(){const M=$('bMain'),I=$('mIcon'),T=$('mTxt');
+ const play='<polygon points="6,4 20,12 6,20"/>',pause='<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
+ if(state==='idle'||state==='end'){I.innerHTML=play;T.textContent='ابدأ';M.disabled=false;}
+ else if(state==='warm'){I.innerHTML=play;T.textContent='…';M.disabled=true;}
+ else if(state==='run'){I.innerHTML=pause;T.textContent='إيقاف';M.disabled=false;}
+ else if(state==='pause'){I.innerHTML=play;T.textContent='استئناف';M.disabled=false;}
+ $('bEnd').disabled=!(state==='run'||state==='pause');}
+
+$('bMain').onclick=()=>{
+ if(state==='idle'||state==='end'){resetVals();state='warm';paint();setGps(null);
+  let n=15;$('gpsTxt').textContent='تهيئة '+n+'s';
+  const cd=setInterval(()=>{n--;$('gpsTxt').textContent='تهيئة '+n+'s';
+   if(n<=0){clearInterval(cd);if(state!=='warm')return;state='run';paint();beginWatch();startTimer();
+    toast('🟢 اركض الآن!',true);}},1000);
+ }else if(state==='run'){state='pause';stopAll();stopTimer();paint();
+ }else if(state==='pause'){state='run';paint();beginWatch();startTimer();}
+};
+$('bEnd').onclick=()=>{stopAll();stopTimer();state='end';paint();setGps(null);
+ toast('✅ انتهى. أفضل سرعة: '+mx.toFixed(1)+' km/h',true);};
+$('bReset').onclick=()=>{stopAll();stopTimer();resetVals();state='idle';paint();setGps(null);};
+$('gear').onclick=()=>toast('الإعدادات قريباً 🔧');
+
+setNeedle(0);paint();setGps(null);
 </script>
 </body>
 </html>
